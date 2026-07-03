@@ -1,0 +1,7 @@
+/target
+/docs
+# Local runtime state (config holds secrets; certs are per-host)
+/streamsplit.toml
+/streamsplit.toml.tmp
+/selfsigned.crt
+/selfsigned.key

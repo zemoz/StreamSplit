@@ -1,0 +1,60 @@
+[package]
+name = "streamsplit"
+version = "0.1.0"
+edition = "2021"
+description = "Self-hosted, single-user live-stream relay: ingest one RTMP stream, fan it out to many RTMP/RTMPS platforms."
+license = "MIT"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["io"] }
+futures-util = "0.3"
+
+# HTTP + WebSocket dashboard
+axum = { version = "0.8", features = ["ws", "macros"] }
+axum-server = { version = "0.7", features = ["tls-rustls"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["trace"] }
+
+# TLS (RTMPS output client + dashboard HTTPS)
+rustls = "0.23"
+tokio-rustls = "0.26"
+webpki-roots = "0.26"
+rcgen = "0.13"
+
+# RTMP protocol
+rml_rtmp = "0.8"
+bytes = "1"
+
+# Config / serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+
+# Embedded dashboard assets
+rust-embed = { version = "8", features = ["mime-guess"] }
+mime_guess = "2"
+
+# Security
+argon2 = "0.5"
+rand = "0.8"
+subtle = "2"
+
+# Misc
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+# HTTP-level testing of the dashboard router (tower's `oneshot`).
+tower = { version = "0.5", features = ["util"] }
+# `start_paused` runtime for testing idle-timeout logic without real waits.
+tokio = { version = "1", features = ["test-util"] }
+# Throwaway config dirs for tests that touch the filesystem.
+tempfile = "3"
+
+[profile.release]
+opt-level = 3
+lto = "thin"

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StreamSplit</title>
+<link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+
+<!-- Auth screen -->
+<div id="auth" class="center hidden">
+  <div class="panel">
+    <h1 style="margin:0 0 4px">Stream<span style="color:var(--accent)">Split</span></h1>
+    <p class="muted" id="authSub" style="margin-top:0">Sign in</p>
+    <div id="authErr" class="err-banner hidden"></div>
+    <form id="authForm">
+      <label>Password</label>
+      <input type="password" id="pw" autocomplete="current-password" required>
+      <div id="confirmWrap" class="hidden">
+        <label>Confirm password</label>
+        <input type="password" id="pw2" autocomplete="new-password">
+        <label>Setup token</label>
+        <input type="text" id="setupToken" autocomplete="off" spellcheck="false">
+        <p class="muted" style="margin-top:4px">Printed to the server console at first startup.</p>
+      </div>
+      <div style="margin-top:16px"><button type="submit" id="authBtn" style="width:100%">Sign in</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Dashboard -->
+<div id="app" class="hidden">
+  <header>
+    <h1>Stream<span>Split</span></h1>
+    <div class="inline">
+      <span id="ingestPill" class="pill badge-idle"><span class="dot s-idle"></span>idle</span>
+      <button class="ghost small" id="logoutBtn">Log out</button>
+    </div>
+  </header>
+  <main>
+    <div id="banner"></div>
+    <div class="grid2">
+      <!-- Ingest -->
+      <div class="panel">
+        <h2>Ingest (point OBS here)</h2>
+        <label>Server URL</label>
+        <div class="inline"><input type="text" id="ingestUrl" class="mono" readonly>
+          <button class="ghost small copy" data-copy="ingestUrl">Copy</button></div>
+        <label>Stream key (ingest key)</label>
+        <div class="inline"><input type="password" id="ingestKey" class="mono" readonly>
+          <button type="button" class="ghost small reveal" data-reveal="ingestKey" data-reveal-mode="password" data-reveal-label="ingest key" aria-pressed="false" aria-label="Show ingest key" title="Show">
+            <svg class="ic ic-eye" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="ic ic-eye-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+          </button>
+          <button class="ghost small copy" data-copy="ingestKey">Copy</button></div>
+        <div class="inline" style="margin-top:8px">
+          <button class="ghost small" id="regenKey">Regenerate key</button>
+        </div>
+        <hr style="border-color:var(--border); margin:16px 0">
+        <div class="inline" style="justify-content:space-between">
+          <label style="margin:0">Restrict by IP allowlist</label>
+          <label class="toggle"><input type="checkbox" id="allowEnabled"><span class="slider"></span></label>
+        </div>
+        <div class="field-wrap">
+          <textarea id="allowList" placeholder="One IP or CIDR per line, e.g. 203.0.113.4 or 10.0.0.0/24"></textarea>
+          <div class="field-cover show" aria-hidden="true">•••••••••••••••••••</div>
+          <button type="button" class="ghost small reveal reveal-abs" data-reveal="allowList" data-reveal-mode="cover" data-reveal-label="IP allowlist" aria-pressed="false" aria-label="Show IP allowlist" title="Show">
+            <svg class="ic ic-eye" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="ic ic-eye-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+          </button>
+        </div>
+        <div style="margin-top:8px"><button class="small" id="saveIngest">Save ingest settings</button></div>
+      </div>
+
+      <!-- Live status -->
+      <div class="panel">
+        <h2>Live status</h2>
+        <div id="ingestStatus">
+          <div class="stats" style="font-size:13px">
+            <div>State: <b id="st-state">idle</b></div>
+            <div>Bitrate: <b id="st-bitrate">N/A</b></div>
+            <div>Uptime: <b id="st-uptime">N/A</b></div>
+          </div>
+          <div class="stats" style="font-size:13px">
+            <div>Source: <b id="st-client">N/A</b></div>
+            <div>Video: <b id="st-video">N/A</b></div>
+          </div>
+        </div>
+        <div class="hint">Total upload ≈ ingest bitrate × number of enabled outputs (passthrough, no re-encoding).</div>
+      </div>
+    </div>
+
+    <!-- Outputs -->
+    <div class="panel">
+      <h2>Destinations</h2>
+      <div id="outputs"></div>
+      <div id="noOutputs" class="muted hidden">No destinations yet. Add one below.</div>
+    </div>
+
+    <!-- Add destination -->
+    <div class="panel">
+      <h2>Add destination</h2>
+      <div class="row">
+        <div>
+          <label>Platform preset</label>
+          <select id="preset"></select>
+        </div>
+        <div>
+          <label>Name</label>
+          <input type="text" id="o-name" placeholder="My YouTube channel">
+        </div>
+      </div>
+      <label>Server URL</label>
+      <input type="text" id="o-url" class="mono" placeholder="rtmp://… or rtmps://…">
+      <div id="presetNote" class="hint"></div>
+      <label>Stream key</label>
+      <div class="inline"><input type="password" id="o-key" class="mono" placeholder="paste the platform's stream key">
+        <button type="button" class="ghost small reveal" data-reveal="o-key" data-reveal-mode="password" data-reveal-label="stream key" aria-pressed="false" aria-label="Show stream key" title="Show">
+          <svg class="ic ic-eye" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="ic ic-eye-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+        </button></div>
+      <div class="inline" style="margin-top:14px">
+        <button id="addOutput">Add destination</button>
+        <label class="inline" style="margin:0; color:var(--text)">
+          <input type="checkbox" id="o-enabled" checked> &nbsp;enable immediately</label>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="/assets/app.js"></script>
+</body>
+</html>
